@@ -493,10 +493,12 @@ export default function Admin() {
         toast.success("Package added successfully");
       }
       setIsPackageModalOpen(false);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Detailed Save Package Error:", error);
       const errorMessage =
-        error?.message || "Check your Firebase configuration or permissions.";
+        error instanceof Error
+          ? error.message
+          : "Check your Firebase configuration or permissions.";
       toast.error(`Failed to save package: ${errorMessage}`);
     }
   };
@@ -572,14 +574,14 @@ export default function Admin() {
     };
   });
 
-  const moveEvent = ({ event, start, end }: any) => {
+  const moveEvent = (_args: { event: object; start: string | Date; end: string | Date }) => {
     // In a real app, you would update the date in Firebase here
     toast.info(
       "Updating dates via drag-and-drop requires additional implementation.",
     );
   };
 
-  const resizeEvent = ({ event, start, end }: any) => {
+  const resizeEvent = (_args: { event: object; start: string | Date; end: string | Date }) => {
     toast.info("Resizing events requires additional implementation.");
   };
 
@@ -1149,10 +1151,10 @@ export default function Admin() {
                   defaultView="month"
                   views={["month", "week", "day", "agenda"]}
                   style={{ height: "100%", minHeight: "600px" }}
-                  eventPropGetter={(event: any) => ({
+                  eventPropGetter={(event) => ({
                     className:
                       "rounded-md border-none text-xs font-medium shadow-sm " +
-                      (event.status === "Confirmed"
+                      ((event as { status?: string }).status === "Confirmed"
                         ? "bg-primary text-primary-foreground"
                         : "bg-amber-500 text-white"),
                   })}
@@ -1184,7 +1186,7 @@ export default function Admin() {
                     <Calendar
                       mode="multiple"
                       selected={selectedDates}
-                      onSelect={setSelectedDates as any}
+                      onSelect={(dates) => setSelectedDates(dates ?? [])}
                       className="rounded-md border-none bg-muted/30 shadow-sm"
                       modifiers={{
                         booked: Object.entries(dateStatus)
@@ -1722,7 +1724,7 @@ export default function Admin() {
                   <label className="text-sm font-medium">Type</label>
                   <Select
                     value={editingPackage.type}
-                    onValueChange={(val: any) =>
+                    onValueChange={(val: "overnight" | "daytour") =>
                       setEditingPackage({ ...editingPackage, type: val })
                     }
                   >

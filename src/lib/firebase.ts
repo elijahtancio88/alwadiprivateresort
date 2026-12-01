@@ -1,20 +1,39 @@
-// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-import { getFirestore } from "firebase/firestore";
+import { initializeApp, type FirebaseApp } from "firebase/app";
+import { getAnalytics, type Analytics } from "firebase/analytics";
+import { getFirestore, type Firestore } from "firebase/firestore";
 
-// Your web app's Firebase configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyBcG55TcriOsTy4s74cUCxNauKomwLD1pI",
-  authDomain: "alwadi-resort-mangement-system.firebaseapp.com",
-  projectId: "alwadi-resort-mangement-system",
-  storageBucket: "alwadi-resort-mangement-system.firebasestorage.app",
-  messagingSenderId: "284423938360",
-  appId: "1:284423938360:web:2778807edcda866ddaa1cd",
-  measurementId: "G-CQVNP731FR",
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "",
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "",
 };
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-export const analytics = getAnalytics(app);
-export const db = getFirestore(app);
+export const isFirebaseConfigured = Boolean(
+  firebaseConfig.apiKey && firebaseConfig.projectId,
+);
+
+let app: FirebaseApp | null = null;
+let analytics: Analytics | null = null;
+let db: Firestore | null = null;
+
+if (isFirebaseConfigured) {
+  app = initializeApp(firebaseConfig);
+  db = getFirestore(app);
+  if (typeof window !== "undefined" && firebaseConfig.measurementId) {
+    try {
+      analytics = getAnalytics(app);
+    } catch (error) {
+      console.warn("Firebase Analytics unavailable:", error);
+    }
+  }
+} else {
+  console.warn(
+    "[AI Studio] Firebase environment variables not configured — using in-memory fallback store.",
+  );
+}
+
+export { app, analytics, db };

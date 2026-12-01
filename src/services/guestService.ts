@@ -23,7 +23,26 @@ export interface GuestData {
   createdAt?: Timestamp;
 }
 
+let memoryGuests: GuestData[] = [];
+const guestListeners = new Set<(guests: GuestData[]) => void>();
+
+const notifyGuestListeners = () => {
+  const snapshot = [...memoryGuests];
+  guestListeners.forEach((cb) => cb(snapshot));
+};
+
 export const addGuest = async (guest: Omit<GuestData, "id">) => {
+  if (!db) {
+    const id = `gst-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const newGuest: GuestData = {
+      id,
+      ...guest,
+      createdAt: Timestamp.now(),
+    };
+    memoryGuests = [newGuest, ...memoryGuests];
+    notifyGuestListeners();
+    return id;
+  }
   try {
     const docRef = await addDoc(collection(db, "guests"), {
       ...guest,
@@ -37,6 +56,13 @@ export const addGuest = async (guest: Omit<GuestData, "id">) => {
 };
 
 export const subscribeToGuests = (callback: (guests: GuestData[]) => void) => {
+  if (!db) {
+    guestListeners.add(callback);
+    callback([...memoryGuests]);
+    return () => {
+      guestListeners.delete(callback);
+    };
+  }
   const q = query(collection(db, "guests"), orderBy("createdAt", "desc"));
   return onSnapshot(q, (querySnapshot) => {
     const guests = querySnapshot.docs.map((doc) => ({
@@ -48,6 +74,9 @@ export const subscribeToGuests = (callback: (guests: GuestData[]) => void) => {
 };
 
 export const getGuests = async () => {
+  if (!db) {
+    return [...memoryGuests];
+  }
   try {
     const q = query(collection(db, "guests"), orderBy("createdAt", "desc"));
     const querySnapshot = await getDocs(q);
@@ -62,6 +91,13 @@ export const getGuests = async () => {
 };
 
 export const updateGuest = async (id: string, guest: Partial<GuestData>) => {
+  if (!db) {
+    memoryGuests = memoryGuests.map((g) =>
+      g.id === id ? { ...g, ...guest } : g,
+    );
+    notifyGuestListeners();
+    return;
+  }
   try {
     const guestRef = doc(db, "guests", id);
     await updateDoc(guestRef, guest);
@@ -72,6 +108,11 @@ export const updateGuest = async (id: string, guest: Partial<GuestData>) => {
 };
 
 export const deleteGuest = async (id: string) => {
+  if (!db) {
+    memoryGuests = memoryGuests.filter((g) => g.id !== id);
+    notifyGuestListeners();
+    return;
+  }
   try {
     const guestRef = doc(db, "guests", id);
     await deleteDoc(guestRef);

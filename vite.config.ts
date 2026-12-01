@@ -6,9 +6,9 @@ import { componentTagger } from "@leadconnector/vibe-tagger";
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   server: {
-    host: "::",
-    port: 8080,
-    allowedHosts: [".modal.host"],
+    host: "0.0.0.0",
+    port: 3000,
+    allowedHosts: true,
     hmr: {
       overlay: false,
     },

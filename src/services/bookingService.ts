@@ -25,7 +25,26 @@ export interface BookingData {
   createdAt?: Timestamp;
 }
 
+let memoryBookings: BookingData[] = [];
+const bookingListeners = new Set<(bookings: BookingData[]) => void>();
+
+const notifyBookingListeners = () => {
+  const snapshot = [...memoryBookings];
+  bookingListeners.forEach((cb) => cb(snapshot));
+};
+
 export const addBooking = async (booking: Omit<BookingData, "id">) => {
+  if (!db) {
+    const id = `bk-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const newBooking: BookingData = {
+      id,
+      ...booking,
+      createdAt: Timestamp.now(),
+    };
+    memoryBookings = [newBooking, ...memoryBookings];
+    notifyBookingListeners();
+    return id;
+  }
   try {
     const docRef = await addDoc(collection(db, "bookings"), {
       ...booking,
@@ -39,6 +58,9 @@ export const addBooking = async (booking: Omit<BookingData, "id">) => {
 };
 
 export const getBookings = async (): Promise<BookingData[]> => {
+  if (!db) {
+    return [...memoryBookings];
+  }
   try {
     const q = query(collection(db, "bookings"), orderBy("createdAt", "desc"));
     const querySnapshot = await getDocs(q);
@@ -55,6 +77,13 @@ export const getBookings = async (): Promise<BookingData[]> => {
 export const subscribeToBookings = (
   callback: (bookings: BookingData[]) => void,
 ) => {
+  if (!db) {
+    bookingListeners.add(callback);
+    callback([...memoryBookings]);
+    return () => {
+      bookingListeners.delete(callback);
+    };
+  }
   const q = query(collection(db, "bookings"), orderBy("createdAt", "desc"));
   return onSnapshot(q, (querySnapshot) => {
     const bookings = querySnapshot.docs.map((doc) => ({
@@ -69,6 +98,13 @@ export const updateBookingStatus = async (
   id: string,
   status: "Pending" | "Confirmed" | "Cancelled",
 ) => {
+  if (!db) {
+    memoryBookings = memoryBookings.map((b) =>
+      b.id === id ? { ...b, status } : b,
+    );
+    notifyBookingListeners();
+    return;
+  }
   try {
     const bookingRef = doc(db, "bookings", id);
     await updateDoc(bookingRef, { status });

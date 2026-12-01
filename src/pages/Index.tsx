@@ -43,13 +43,14 @@ import {
   getPackages,
   seedDefaultPackages,
   subscribeToPackages,
+  type PackageData,
 } from "@/services/packageService";
 
 const Index = () => {
   const [scrollY, setScrollY] = useState(0);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [startIndex, setStartIndex] = useState(0);
-  const [packages, setPackages] = useState<any[]>([]);
+  const [packages, setPackages] = useState<PackageData[]>([]);
   const [isLoadingPackages, setIsLoadingPackages] = useState(true);
   const [selectedPackageId, setSelectedPackageId] = useState<string>("");
 
